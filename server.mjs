@@ -1,6 +1,6 @@
 import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
-const files={'/flow.mjs':'flow.mjs','/':'index.html','/sample.csv':'sample.csv','/metrics.mjs':'metrics.mjs','/app.mjs':'app.mjs'}
+const files={'/diagram.mjs':'diagram.mjs','/flow.mjs':'flow.mjs','/':'index.html','/sample.csv':'sample.csv','/metrics.mjs':'metrics.mjs','/app.mjs':'app.mjs'}
 createServer(async(req,res)=>{
  const file=Object.hasOwn(files,req.url.split("?")[0])&&files[req.url.split("?")[0]]
  if(!file)return res.writeHead(404).end()

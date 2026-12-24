@@ -25,13 +25,45 @@ button.primary,b.logo{background:var(--green);color:var(--ink);border-color:var(
 h2{margin-bottom:5px}.stage{margin-top:22px}#error{color:#ffacae}
 #ai button{margin:10px 0}#ai p{margin:8px 0}textarea{font-size:16px}
 @media(max-width:700px){main{padding:20px 0}.stage{gap:3px}.row small{font-size:13px}header>div{height:58px}header small{display:none}article{padding:13px 16px}article strong{float:right;margin-top:-2px}article p{clear:both}h1{font-size:25px}button{min-height:44px}.track{height:16px}}
-.guide{padding:16px 20px;margin:16px 0 10px}
-.guide ol{padding:0;margin:10px 0;list-style:none;counter-reset:step;gap:20px}
-.guide li{position:relative;padding-left:32px;counter-increment:step}
-.guide li::before{content:counter(step);position:absolute;left:0;top:1px;width:23px;line-height:23px;text-align:center;border-radius:50%;background:var(--soft);color:var(--green);font-weight:700}
-.guide code{color:var(--bright)}
-.guide small{display:block;border-top:1px solid #304055;padding-top:9px}
-@media(max-width:700px){.guide{padding:14px}.guide ol{gap:10px}}
+.guide{padding:20px 24px;margin:18px 0 10px;background:radial-gradient(ellipse at 50% 35%,#14271f66,transparent 70%),#101a27}
+.guide h2{margin:0;font-size:21px}
+.guide .tools{display:flex;gap:7px}
+.guide button{display:flex;align-items:center;gap:6px;padding:7px 11px;background:#101d21;color:#b9f6bd;font-size:13px;border-color:#3a6349}
+.guide svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
+.guide .intro{margin:6px 0 0}
+.guide .intro b,.guide code{color:var(--bright)}
+.route{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:28px 0;padding:19px 0;margin:12px 0;list-style:none;background-image:radial-gradient(#67819e32 .8px,transparent .9px);background-size:14px 14px;border-block:1px solid #2b3947}
+.route li{text-align:center;line-height:1.35;position:relative}
+.route .symbol{position:relative;display:grid;place-items:center;width:48px;height:48px;margin:0 auto 8px;border:1px solid #477357;background:#142d24;color:#93ee9d;border-radius:50%;font-size:24px}
+.route .symbol em{position:absolute;right:-5px;top:-4px;border-radius:20px;font:700 11px/18px system-ui;width:18px;background:#233c2b;color:#c0f7c1;border:1px solid #54875c}
+.route .gate .symbol{border-radius:13px;transform:rotate(45deg) scale(.88);background:#32301d;color:#ffdb87;border-color:#c4a455}
+.gate .symbol svg{transform:rotate(-45deg) scale(1.12)}
+.route .gate b{color:#ffdc93}
+.route .end .symbol{color:#08200d;background:var(--green);border-radius:14px}
+.route b,.route small{display:block;font-size:14px}
+.route small{color:#b8c8d7;font-size:13px;margin:3px auto 0;padding:0 4px}
+.route .lit .symbol{box-shadow:0 0 0 4px #73ef8024,0 0 24px #73ef8044;border-color:var(--green)}
+.route .lit b{color:var(--bright)}
+.route .gate.lit .symbol{border-color:#ffdb87;box-shadow:0 0 0 5px #ffcf6a26}
+.route .gate.lit b{color:#ffdb87}
+.guide .wire{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;overflow:visible;color:#588069}
+.wire .pulse{stroke:var(--green);stroke-dasharray:6 10;animation:travel .8s linear infinite;opacity:0}
+.wire .flowing{opacity:1}
+.guide.still .pulse{animation-play-state:paused}
+@keyframes travel{to{stroke-dashoffset:-32}}
+.guide .foot{font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.guide .privacy{display:block;margin-top:8px;font-size:13px}
+@media(min-width:761px){
+.route li:nth-child(n+6){grid-row:2}
+.route li:nth-child(6){grid-column:5}.route li:nth-child(7){grid-column:4}.route li:nth-child(8){grid-column:3}.route li:nth-child(9){grid-column:2}.route li:nth-child(10){grid-column:1}
+}
+@media(max-width:760px){
+.guide{padding:14px}.guide h2{font-size:18px}.guide .row{gap:6px}.guide button{padding:6px 9px;min-height:40px}
+.route{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 0;padding:16px 0}
+.route li:nth-child(3){grid-area:2/2}.route li:nth-child(4){grid-area:2/1}.route li:nth-child(7){grid-area:4/2}.route li:nth-child(8){grid-area:4/1}
+.route .symbol{width:40px;height:40px;font-size:21px;margin-bottom:5px}
+.route b{font-size:13px}.route small{font-size:12px;padding:0 9px}.guide .intro{font-size:13px}
+}
 .focus,.progress,.artifact small{color:var(--green)}
 .focus{margin:16px 0 5px;font-weight:600}
 .rail,.choices{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:14px 0}
@@ -49,15 +81,25 @@ h2{margin-bottom:5px}.stage{margin-top:22px}#error{color:#ffacae}
 </style>
 <header><div><b><b class="logo">▽</b>Funnel Copilot AI</b><small>Growth analytics</small></div></header>
 <main><div class="row"><div><h1>Funnel overview</h1><p id="source"></p></div><div><button id="sample">Load sample</button> <button class="primary" id="upload">Upload CSV</button><input type="file" hidden id="file" accept=".csv"></div></div>
-<section class="guide" aria-labelledby="how"><div class="row"><h2 id="how">How it works</h2><a href="sample.csv" download>Download sample CSV</a></div>
-<ol class="grid">
-<li><b>Load your funnel</b><p>Use the sample or upload a CSV with the header <code>stage,users</code>. List stages in order. Counts must stay flat or decrease.</p></li>
-<li><b>Find where users leave</b><p>Review overall completion, conversion and drop-off at each step. Add anonymised feedback if you have it.</p></li>
-<li><b>Design a feature</b><p>Choose a hypothesis to turn into requirements, a prototype, a test plan and engineering tickets. Review and export the brief.</p></li>
+<section class="guide" aria-labelledby="how"><div class="row"><h2 id="how">How it works</h2><div class="tools">
+<button id="motion"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14 M16 5v14"/></svg><span>Pause</span></button>
+<button id="replay"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4v6h6 M4 10a8 8 0 1 1 1 7"/></svg>Replay</button></div></div>
+<p class="intro"><b>Illustration only</b> · Code calculates funnel metrics. GPT-OSS 120B passes structured results between seven stages.</p>
+<ol class="route" aria-label="Example workflow"><li class="end"><span class="symbol"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z M14 3v5h5 M8 12h8 M8 16h8 M11 12v7"/></svg></span><b>Inputs</b><small>CSV + optional feedback</small></li>
+<li class=""><span class="symbol"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4v16h16 M8 15v-4 M13 15V6 M18 15v-7"/></svg><em>1</em></span><b>Analytics</b><small>Biggest drop-off</small></li>
+<li class=""><span class="symbol"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16v12H9l-5 4z M8 8h8 M8 12h5"/></svg><em>2</em></span><b>Feedback research</b><small>Cited themes</small></li>
+<li class=""><span class="symbol"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16 M4 12h11 M4 18h6 M17 16l2 2 3-4"/></svg><em>3</em></span><b>Strategy</b><small>Ranked hypotheses</small></li>
+<li class="gate"><span class="symbol"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg></span><b>PM approval</b><small>Choose a hypothesis</small></li>
+<li class=""><span class="symbol"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 4H5v17h14V4h-3 M9 3h6v4H9z M9 11h6 M9 15h6"/></svg><em>4</em></span><b>Requirements</b><small>PRD + edge cases</small></li>
+<li class=""><span class="symbol"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 21H5V3h14v8 M10 6h4 M11 11l10 5-5 1-2 5z"/></svg><em>5</em></span><b>Prototype</b><small>Try the user flow</small></li>
+<li class=""><span class="symbol"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 3h6 M10 3v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3 M8 15h8"/></svg><em>6</em></span><b>Experiment</b><small>Metric + guardrails</small></li>
+<li class=""><span class="symbol"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4z M8 12l3 3 5-6"/></svg><em>7</em></span><b>Engineering</b><small>Tickets + criteria</small></li>
+<li class="end"><span class="symbol"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12 M7 10l5 5 5-5 M4 15v5h16v-5"/></svg></span><b>Export</b><small>Feature brief · JSON</small></li>
 </ol>
-<small>Use synthetic data and aggregate counts only. Leave out personal and confidential information. AI hypotheses are ideas to test, not proof of a cause.</small></section>
+<div class="foot"><p>Load the sample or upload <code>stage,users</code> in funnel order. Counts must stay flat or decrease.</p><a href="sample.csv" download>Download sample CSV</a></div>
+<small class="privacy">Use synthetic data and aggregate counts only. Leave out personal and confidential information. AI hypotheses are ideas to test, not proof of a cause.</small></section>
 <details><summary>CSV format and counting rules</summary><p>Use stage,users followed by 2–20 ordered stages. Count the same group of people over the same time window. Counts can only stay flat or decrease. Use anonymised labels only. Maximum 16 KB.</p></details>
 <p id="error" role="alert"></p><div class="grid" id="cards"></div>
 <section><h2>Stage breakdown</h2><p>Bar length shows the share of starting users. Conversion and loss compare each stage with the previous one.</p><div id="chart"></div><p id="note"></p></section>
 <section><h2>Funnel to feature</h2><p id="status" role="status">AI unavailable. Funnel calculations run in your browser.</p><div id="ai" hidden></div></section>
-</main><script type="module" src="app.mjs?v=recover3"></script></html>
+</main><script type="module" src="diagram.mjs"></script><script type="module" src="app.mjs?v=recover3"></script></html>
