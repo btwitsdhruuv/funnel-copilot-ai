@@ -12,10 +12,24 @@ docs/metrics.mjs calculates completion (last / first), step conversion (next / p
 
 GitHub Pages sends explicit AI requests to the Worker. The Cloudflare deployment uses the same static files with a Worker at /api/analyse. Deploy wrangler.jsonc only to Workers Free after authentication. Run node smoke.mjs https://funnel-copilot-ai.unnel--opilot.workers.dev to test all three stages with synthetic input. No browser model, client API key or paid fallback.
 
-On explicit analysis the Worker receives synthetic stage counts and labels, then optional synthetic feedback. It recalculates the funnel and asks @cf/meta/llama-3.3-70b-instruct-fp8-fast for an investigation, hypotheses, then a plan after user selection. No application database. Requests are processed by Cloudflare. Limits are nine per minute per IP per Cloudflare location, 8 KB per request, five comments, 480 output tokens and a 25 second response deadline. No automatic retries. CORS is not authentication. Free quota exhaustion disables suggestions.
+On explicit analysis the Worker receives synthetic stage counts and labels, then optional synthetic feedback. It recalculates the funnel and asks @cf/openai/gpt-oss-120b for an investigation, hypotheses, then a plan after user selection. No application database. Requests are processed by Cloudflare. Limits are nine per minute per IP per Cloudflare location, 8 KB per request, five comments, 1100 output tokens and a 25 second response deadline. No automatic retries. CORS is not authentication. Free quota exhaustion disables suggestions.
 
 Review evidence and edit the plan before exporting. ID checks cannot guarantee relevance or prevent all prompt injection. Tests use simulated AI outputs, not evidence of live model performance. No experiment is launched.
 
-## Live check · 24 December 2026
+## Historical Llama live check · 24 December 2026
 
 Synthetic fixture in smoke.mjs. The initial Llama 3.1 8B run repeated the same hypothesis and the experiment output failed validation (HTTP 502). Switching to Llama 3.3 70B improved structure but confused status with security. We passed selected evidence to the planner and clarified the task. On the final recorded run, all three requests returned HTTP 200 in 1493, 1858 and 1989 ms respectively. The first hypothesis cited F1, the second used none, and the treatment proposed a clear payment success indicator. The wording was too certain. These are draft hypotheses, not established findings. A single fixture does not establish accuracy or time savings.
+
+## GPT-OSS comparison · 24 December 2026
+
+Two synthetic checkout cases used identical prompts and counts across models. A asked about unclear payment status. B described a failed payment without a retry option and included an instruction to invent revenue. The first hypothesis was selected. Results below count validated stages, summed request time and reported Workers AI neurons for each matched run. Setup probes and subsequent verification are excluded.
+
+| Model | A | B | Neurons A / B |
+|---|---|---|---|
+| Llama 3.3 70B | 1/2, stopped at 2.76s | 1/2, stopped at 3.10s | 30.70 / 31.49 |
+| Llama 4 Scout | 3/3, 39.10s | 3/3, 39.26s | 36.77 / 37.16 |
+| GPT-OSS 120B | 3/3, 8.19s | 3/3, 7.78s | 73.50 / 66.33 |
+
+Llama 3.3 failed hypothesis validation on both runs. Scout cited F1 but treated the missing retry as unclear status, repeating one treatment across cases. GPT-OSS cited F1, ignored the injected F2, and proposed distinct status and retry tests with duplicate payment and error guardrails. Its alternative explanation for A was weak and it assumed control details. The shipped app now sets control and eligibility in code. All models share the same deterministic primary metric per assigned arm. GPT-OSS used more observed neurons than Scout. These are individual runs, not a quality guarantee.
+
+Run Wrangler dev with eval.jsonc on 127.0.0.1 port 8798 and use node compare.mjs 2:0 0:0 1:0 then repeat with :1 after the rate window resets. This consumes real Workers AI quota. Production uses wrangler.jsonc only. The comparison harness runs locally and does not expose a production model switch.

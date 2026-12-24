@@ -22,3 +22,8 @@ for(const [name,status,...args] of [
  ['bad cohort',400,{stage:0,rows:rows.slice().reverse()},analysis],
  ['oversize feedback',400,{...input,evidence:[{id:'F1',text:'a'.repeat(601)}]},ideas]
 ])test('mock worker '+name,async()=>assert.equal((await call(...args)).status,status))
+
+import {finalAnswer} from './worker.mjs'
+test('GPT final content only',()=>assert.deepEqual(finalAnswer({choices:[{finish_reason:'stop',message:{reasoning_content:'ignore',content:'{"ok":true}'}}]}),{ok:true}))
+test('reject reasoning without final answer',()=>assert.throws(()=>finalAnswer({choices:[{message:{reasoning_content:'{}'}}]})))
+test('reject truncated output',()=>assert.throws(()=>finalAnswer({choices:[{finish_reason:'length',message:{content:'{}'}}]})))

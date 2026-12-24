@@ -48,7 +48,7 @@ async function setupAI(id,m,rows){
  if(!endpoint)return
  panel.hidden=false
  status.textContent='Review all suggestions before using them.'
- add(panel,'p','Cloudflare Workers AI · Llama 3.3 70B Instruct FP8 Fast. Analyse sends stage counts, labels and optional feedback to Cloudflare. Use synthetic data only.')
+ add(panel,'p','Cloudflare Workers AI · OpenAI GPT-OSS 120B. Analyse sends stage counts, labels and optional feedback to Cloudflare. Use synthetic data only.')
  const feedback=add(panel,'textarea','')
  feedback.placeholder='Optional anonymised feedback, one comment per line (up to five)'
  feedback.setAttribute('aria-label','Anonymised feedback');feedback.maxLength=600
@@ -59,7 +59,7 @@ async function setupAI(id,m,rows){
   const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stage,rows,...data}),signal:AbortSignal.timeout(30000)})
   if(!response.ok)throw Error()
   const body=await response.json()
-  if(body.model!=='@cf/meta/llama-3.3-70b-instruct-fp8-fast'||!body.result)throw Error()
+  if(body.model!=='@cf/openai/gpt-oss-120b'||!body.result)throw Error()
   return body.result
  }
  function fail(){if(id===revision){status.textContent='AI unavailable or response failed validation. Metrics are unchanged. Try again.';start.disabled=false;feedback.disabled=false}}

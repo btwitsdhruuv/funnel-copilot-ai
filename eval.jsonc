@@ -1,0 +1,9 @@
+{
+ "name":"funnel-copilot-ai",
+ "main":"eval-worker.mjs",
+ "compatibility_date":"2026-01-01",
+ "workers_dev":true,
+ "ai":{"binding":"AI","remote":true},
+ "ratelimits":[{"name":"LIMIT","namespace_id":"74162","simple":{"limit":9,"period":60}}],
+ "observability":{"enabled":false}
+}
