@@ -32,6 +32,20 @@ h2{margin-bottom:5px}.stage{margin-top:22px}#error{color:#ffacae}
 .guide code{color:var(--bright)}
 .guide small{display:block;border-top:1px solid #304055;padding-top:9px}
 @media(max-width:700px){.guide{padding:14px}.guide ol{gap:10px}}
+.focus,.progress,.artifact small{color:var(--green)}
+.focus{margin:16px 0 5px;font-weight:600}
+.rail,.choices{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:14px 0}
+#ai .rail button{margin:0;padding:10px;text-align:left;font-size:14px;line-height:1.35;background:#101924;border-color:#354253;color:#e5edfa}
+.rail small,.artifact small,.artifact b{display:block;margin-bottom:4px}
+.rail small{font-size:12px}.rail button:disabled{opacity:.83}
+#ai .rail button[aria-pressed=true],#ai .rail button:enabled:hover{background:var(--soft);border-color:var(--green)}
+.artifact:not(:empty),.option,.mock{padding:18px;border:1px solid #314458;background:#0c1420;border-radius:12px}
+.artifact h3{font-size:21px;margin:4px 0 15px}.artifact b{margin-top:14px}
+.choices{grid-template-columns:1fr 1fr}.option,.mock{background:#151f2e}
+.mock{max-width:390px;margin:18px auto;border:3px solid #465567;border-radius:24px;padding:24px}
+.mock button{width:100%}.controls{display:flex;flex-wrap:wrap;gap:10px}
+@media(max-width:950px){.rail{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:650px){.rail{grid-template-columns:1fr 1fr}.choices{grid-template-columns:1fr}.artifact:not(:empty),.option{padding:12px}.mock{padding:16px}}
 </style>
 <header><div><b><b class="logo">▽</b>Funnel Copilot AI</b><small>Growth analytics</small></div></header>
 <main><div class="row"><div><h1>Funnel overview</h1><p id="source"></p></div><div><button id="sample">Load sample</button> <button class="primary" id="upload">Upload CSV</button><input type="file" hidden id="file" accept=".csv"></div></div>
@@ -39,11 +53,11 @@ h2{margin-bottom:5px}.stage{margin-top:22px}#error{color:#ffacae}
 <ol class="grid">
 <li><b>Load your funnel</b><p>Use the sample or upload a CSV with the header <code>stage,users</code>. List stages in order. Counts must stay flat or decrease.</p></li>
 <li><b>Find where users leave</b><p>Review overall completion, conversion and drop-off at each step. Add anonymised feedback if you have it.</p></li>
-<li><b>Plan a test</b><p>Run AI analysis and choose a hypothesis to generate an experiment plan. Edit it and export as text.</p></li>
+<li><b>Design a feature</b><p>Choose a hypothesis to turn into requirements, a prototype, a test plan and engineering tickets. Review and export the brief.</p></li>
 </ol>
 <small>Use synthetic data and aggregate counts only. Leave out personal and confidential information. AI hypotheses are ideas to test, not proof of a cause.</small></section>
 <details><summary>CSV format and counting rules</summary><p>Use stage,users followed by 2–20 ordered stages. Count the same group of people over the same time window. Counts can only stay flat or decrease. Use anonymised labels only. Maximum 16 KB.</p></details>
 <p id="error" role="alert"></p><div class="grid" id="cards"></div>
 <section><h2>Stage breakdown</h2><p>Bar length shows the share of starting users. Conversion and loss compare each stage with the previous one.</p><div id="chart"></div><p id="note"></p></section>
-<section><h2>AI copilot</h2><p id="status" role="status">AI unavailable. Funnel calculations run in your browser.</p><div id="ai" hidden></div></section>
-</main><script type="module" src="app.mjs?v=gptoss1"></script></html>
+<section><h2>Funnel to feature</h2><p id="status" role="status">AI unavailable. Funnel calculations run in your browser.</p><div id="ai" hidden></div></section>
+</main><script type="module" src="app.mjs?v=feature2"></script></html>

@@ -8,7 +8,7 @@ function add(parent,tag,value,cls=''){
 let revision=0
 function render(csv,label){
  const rows=parse(csv), m=analyze(rows)
- setupAI(++revision,m,rows)
+ setupAI(++revision,m,rows,label.startsWith("Sample ·"))
  el('error').textContent='';el('source').textContent=label
  const cards=el('cards'),chart=el('chart')
  cards.replaceChildren();chart.replaceChildren()
@@ -39,64 +39,147 @@ el('file').onchange=async e=>{
 el('sample').click()
 
 
-async function setupAI(id,m,rows){
+import {names,check,chosen,experiment,previewState,brief} from './flow.mjs'
+const labelFor=k=>k.replace(/([A-Z])/g,' $1').replace(/^./,s=>s.toUpperCase())
+function button(parent,text,fn,primary=false){
+ const b=add(parent,'button',text,primary?'primary':'');b.onclick=fn;return b
+}
+function preview(parent,spec){
+ const box=add(parent,'div','','mock')
+ let state='initial'
+ function draw(event){
+  state=previewState(spec.pattern,state,event)
+  box.replaceChildren()
+  const instruction={review:'Review the details before continuing.',retry:'Retry only after confirmed failure.',status:'Check the outcome before trying again.'}
+  add(box,'small','Simulation · '+spec.pattern+' · '+state)
+  add(box,'h3',spec.title)
+  if(state==='initial')add(box,'small',instruction[spec.pattern])
+  add(box,'p',state==='initial'?spec.message:spec[state])
+  if(state==='initial')button(box,spec.action,()=>draw('start'),true)
+  if(state==='pending'){
+   button(box,'Simulate success',()=>draw('success'))
+   button(box,'Simulate failure',()=>draw('failure'))
+  }
+  if(state!=='initial')button(box,'Reset preview',()=>draw('reset'))
+ }
+ draw('reset')
+}
+function setupAI(id,m,rows,sample){
  const panel=el('ai'),status=el('status')
  panel.replaceChildren();panel.hidden=true
- const endpoint=location.hostname.endsWith('.workers.dev')?'/api/analyse':location.origin==='https://btwitsdhruuv.github.io'?'https://funnel-copilot-ai.unnel--opilot.workers.dev/api/analyse':''
- status.textContent='AI unavailable · Local mode. You can still analyse CSVs in this browser.'
+ const endpoint=location.hostname==='btwitsdhruuv.github.io'?'https://funnel-copilot-ai.unnel--opilot.workers.dev/api/analyse':'/api/analyse'
  if(!m.relative.length){status.textContent='No observed loss to investigate.';return}
- if(!endpoint)return
+ if(location.port==='4173'){status.textContent='AI unavailable in static local mode.';return}
  panel.hidden=false
- status.textContent='Review all suggestions before using them.'
- add(panel,'p','Cloudflare Workers AI · OpenAI GPT-OSS 120B. Analyse sends stage counts, labels and optional feedback to Cloudflare. Use synthetic data only.')
- const feedback=add(panel,'textarea','')
- feedback.placeholder='Optional anonymised feedback, one comment per line (up to five)'
- feedback.setAttribute('aria-label','Anonymised feedback');feedback.maxLength=600
- const start=add(panel,'button','Analyse funnel','primary')
- const output=add(panel,'div','')
- async function ask(stage,data={}){
-  status.textContent=['1/3 Analysing the funnel…','2/3 Drafting hypotheses…','3/3 Planning the experiment…'][stage]
-  const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stage,rows,...data}),signal:AbortSignal.timeout(30000)})
-  if(!response.ok)throw Error()
-  const body=await response.json()
-  if(body.model!=='@cf/openai/gpt-oss-120b'||!body.result)throw Error()
-  return body.result
+ const focus=m.relative[0],index=m.steps.indexOf(focus)
+ const design=experiment(rows[index].name,rows[index+1].name)
+ status.textContent='Seven sequential stages · One model · OpenAI GPT-OSS 120B on Cloudflare Workers AI'
+ add(panel,'div','Highest drop-off · '+focus.path+' · '+pct(focus.drop)+' dropped · '+num(focus.lost)+' lost','focus')
+ add(panel,'p','Optional feedback · Up to five lines. Starting sends synthetic counts, labels and comments to Cloudflare. No experiments run or tickets are filed.')
+ const input=add(panel,'textarea','')
+ input.setAttribute('aria-label','Anonymised feedback');input.rows=3;input.maxLength=600
+ if(sample)add(panel,'small','Synthetic example · F1 and F2 follow the line order.')
+ if(sample)input.value='I could not tell if my payment went through. I was afraid of being charged twice.\nPayment failed and I could not find a way to retry.'
+ const controls=add(panel,'div','','controls')
+ const start=button(controls,'Analyse funnel',begin,true)
+ const reset=button(controls,'Start over',()=>setupAI(++revision,m,rows,sample))
+ const progress=add(panel,'p','','progress');progress.setAttribute('role','status')
+ const nav=add(panel,'div','','rail')
+ const view=add(panel,'div','','artifact')
+ const footer=add(panel,'div','','controls')
+ const history=[],edits={},tabs=[]
+ let choice,evidence=[],running=false,failed=false,active=0,retries=0
+ const download=button(footer,'Export work so far',()=>{
+  const doc=brief(rows,m,evidence,history,choice,edits,design)
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(doc,null,2)],{type:'application/json'}));a.download='feature-brief.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+ })
+ names.forEach((name,i)=>tabs.push(button(nav,'',()=>show(i))))
+ function update(){
+  tabs.forEach((tab,i)=>{
+   const next=i===history.length
+   const state=i<history.length?'Done':next&&running?'Running':next&&failed?'Paused':next&&i===3&&!choice?'Awaiting choice':'Waiting'
+   tab.replaceChildren();add(tab,'small',(i+1)+' · '+state);add(tab,'span',names[i])
+   tab.disabled=i>=history.length
+   tab.setAttribute('aria-pressed',String(active===i&&!tab.disabled))
+  })
+  reset.hidden=!history.length&&!failed&&!running
+  download.hidden=!history.length
+  download.textContent=history.length===7?'Export feature brief · JSON':'Export work so far'
  }
- function fail(){if(id===revision){status.textContent='AI unavailable or response failed validation. Metrics are unchanged. Try again.';start.disabled=false;feedback.disabled=false}}
- start.onclick=async()=>{
-  start.disabled=true;feedback.disabled=true;output.replaceChildren()
-  const comments=feedback.value.split('\n').map(x=>x.trim()).filter(Boolean)
-  if(comments.length>5){fail();status.textContent='Limit feedback to five lines.';return}
-  const focus=m.relative[0], evidence=comments.map((text,i)=>({id:'F'+(i+1),text}))
-  try{
-   const analysis=await ask(0)
-   if(id!==revision)return
-   add(output,'h3','Analysis · '+focus.path);add(output,'p',analysis.investigate+' · Unknown: '+analysis.unknown)
-   const ideas=await ask(1,{analysis,evidence})
-   if(id!==revision)return
-   const options=[[ideas.first,ideas.checkA,ideas.sourceA],[ideas.second,ideas.checkB,ideas.sourceB]]
-   if(options.some(([,,s])=>s!=='none'&&!evidence.some(e=>e.id===s)))throw Error()
-   status.textContent='2/3 · Select a hypothesis to plan a test. Confidence is low until validated.'
-   const plan=add(output,'div','')
-   for(const [i,[idea,check,source]] of options.entries()){
-    const box=document.createElement('div');output.insertBefore(box,plan)
-    add(box,'h3',i?'Alternative hypothesis':'Suggested hypothesis')
-    add(box,'p',idea+' · Validation: '+check)
-    add(box,'p',source==='none'?'No direct feedback evidence':source+' · '+evidence.find(e=>e.id===source).text)
-    const choose=add(box,'button','Plan this test')
-    choose.onclick=async()=>{
-     output.querySelectorAll('button').forEach(b=>b.disabled=true)
-     try{
-      const draft=await ask(2,{idea,comment:evidence.find(e=>e.id===source)?.text})
-      if(id!==revision)return
-      status.textContent='3/3 · Review and edit the draft. No experiment has been launched.'
-      const edit=add(plan,'textarea','');edit.rows=12;edit.setAttribute('aria-label','Experiment draft')
-      edit.value=['Hypothesis: '+idea,'Evidence: '+source,...Object.entries(draft).map(([k,v])=>k+': '+v),'Randomly assign eligible users equally to control and treatment.','Primary metric per arm: users completing '+focus.path+' within the agreed window divided by all eligible users assigned to that arm.','Before launch, set the window, guardrail thresholds, sample size and duration using traffic and minimum detectable effect.'].join('\n\n')
-      add(plan,'button','Export text').onclick=()=>{const a=document.createElement('a');a.download='experiment.txt';a.href=URL.createObjectURL(new Blob([edit.value],{type:'text/plain'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-      start.disabled=false;feedback.disabled=false
-     }catch{fail()}
-    }
+ function show(i){
+  active=i;update();view.replaceChildren()
+  const r=history[i]
+  if(!r)return
+  add(view,'small',i===0?'Input · Verified funnel counts':i===3?'Input · Approved option '+choice+' and cited feedback':'Input · '+names[i-1])
+  add(view,'h3',names[i])
+  function line(title,text,target=view){add(target,'b',title);add(target,'p',text)}
+  function cite(key,target){
+   const e=evidence.find(e=>e.id===key)
+   add(target,'small',e?e.id+' · '+e.text:'No direct feedback evidence')
+  }
+  if(i===2){
+   line('Why A ranks first',r.priorityReason)
+   const grid=add(view,'div','','choices')
+   for(const letter of ['A','B']){
+    const card=add(grid,'div','','option')
+    const item=chosen(r,letter)
+    line('Hypothesis '+letter,item.hypothesis,card);cite(item.source,card)
+    line('Proposed change',item.solution,card)
+    if(!choice)button(card,'Approve '+letter+' and continue',()=>{if(choice)return;choice=letter;show(2);run()},letter==='A')
+    else if(choice===letter)add(card,'b','✓ Approved')
    }
-  }catch{fail()}
+   line('Validation before launch',r.validation)
+  }else if(i===4){
+   add(view,'p','Try the interaction and simulate either outcome. This preview cannot process payments.')
+   preview(view,r)
+  }else{
+   if(i===3)line('Approved change',chosen(history[2],choice).solution)
+   if(i===6)line('Required tracking acceptance',design.tracking)
+   if(i===5)for(const [k,v] of Object.entries(design))line(labelFor(k),v)
+   for(const [k,v] of Object.entries(r)){
+    if(k==='source')cite(v,view)
+    else line(labelFor(k),v)
+   }
+   if(i>=3){
+    const details=add(view,'details','');add(details,'summary','Edit draft for export')
+    const edit=add(details,'textarea','');edit.rows=10;edit.setAttribute('aria-label','Edit '+names[i])
+    edit.value=edits[i]??Object.entries({...i===5?design:{},...r}).map(([k,v])=>labelFor(k)+': '+v).join('\n\n')
+    edit.oninput=()=>edits[i]=edit.value
+    add(details,'small','Edits are exported alongside the original. They do not rerun other stages.')
+   }
+  }
  }
+ function begin(){
+  const comments=input.value.split('\n').map(s=>s.trim()).filter(Boolean)
+  if(comments.length>5){progress.textContent='Use up to five feedback lines.';return}
+  evidence=comments.map((text,i)=>({id:'F'+(i+1),text}))
+  input.disabled=true;start.hidden=true;run()
+ }
+ async function run(){
+  if(running||id!==revision)return
+  running=true;failed=false;start.hidden=true
+  try{
+   while(history.length<7&&id===revision){
+    const stage=history.length
+    if(stage===3&&!choice)break
+    progress.textContent=(stage+1)+' of 7 · Working on '+names[stage].toLowerCase()+'…'+(retries?' · Retries used '+retries+'/2':'')
+    update()
+    const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({version:2,stage,rows,evidence,history,choice}),signal:AbortSignal.timeout(30000)})
+    if(id!==revision)return
+    if(response.status===502&&retries<2){retries++;continue}
+    if(!response.ok)throw Error(String(response.status))
+    const body=await response.json()
+    if(id!==revision)return
+    if(body.model!=='@cf/openai/gpt-oss-120b'||body.stage!==stage)throw Error()
+    history.push(check(stage,body.result,evidence))
+    if(stage<=2||stage===4||active===stage-1&&stage!==5)show(stage)
+   }
+   progress.textContent=history.length===3?'Choose a hypothesis below to draft the feature. Confidence is limited by the evidence.':'7 of 7 complete · Select any stage to review its output. No external changes made.'
+  }catch(err){
+   failed=true
+   progress.textContent='AI unavailable at '+names[history.length]+'. '+(err.message==='429'?'Wait a minute before retrying. ':'Response unavailable or invalid. ')+'Completed work is preserved.'
+   if(retries<2){start.hidden=false;start.textContent='Retry this stage';start.onclick=()=>{retries++;run()}}
+  }finally{running=false;update()}
+ }
+ update()
 }

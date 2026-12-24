@@ -2,7 +2,7 @@
 
 [Open the demo](https://btwitsdhruuv.github.io/funnel-copilot-ai/)
 
-Run `node server.mjs` with Node 24 from this folder and visit http://127.0.0.1:4173/. Run `node --test` for the parser and arithmetic checks. No packages required.
+For metrics only, run `node server.mjs` with Node 24 from this folder and visit http://127.0.0.1:4173/. Run `node --test` for the parser and arithmetic checks. No packages required.
 
 Load the synthetic sample or upload fixtures/split.csv. The first transition loses the most people, while the second loses the highest percentage. Try fixtures/invalid.csv to see a validation error.
 
@@ -10,9 +10,9 @@ Use stage,users with 2–20 ordered rows, unique stage names and non-increasing 
 
 docs/metrics.mjs calculates completion (last / first), step conversion (next / previous) and drop-off (lost / previous). Zero denominators show N/A. Ties appear together. The optional AI workflow investigates the first highest-rate loss.
 
-GitHub Pages sends explicit AI requests to the Worker. The Cloudflare deployment uses the same static files with a Worker at /api/analyse. Deploy wrangler.jsonc only to Workers Free after authentication. Run node smoke.mjs https://funnel-copilot-ai.unnel--opilot.workers.dev to test all three stages with synthetic input. No browser model, client API key or paid fallback.
+GitHub Pages sends explicit AI requests to the Worker. The Cloudflare deployment uses the same static files with a Worker at /api/analyse. Deploy wrangler.jsonc only to Workers Free after authentication. Run node smoke.mjs https://funnel-copilot-ai.unnel--opilot.workers.dev to test the legacy three-stage endpoint with synthetic input. No browser model, client API key or paid fallback.
 
-On explicit analysis the Worker receives synthetic stage counts and labels, then optional synthetic feedback. It recalculates the funnel and asks @cf/openai/gpt-oss-120b for an investigation, hypotheses, then a plan after user selection. No application database. Requests are processed by Cloudflare. Limits are nine per minute per IP per Cloudflare location, 8 KB per request, five comments, 1100 output tokens and a 25 second response deadline. No automatic retries. CORS is not authentication. Free quota exhaustion disables suggestions.
+On explicit analysis the Worker receives synthetic stage counts and labels, then optional synthetic feedback. It recalculates the funnel and asks @cf/openai/gpt-oss-120b for seven specialist outputs using one model. Analytics feeds feedback research and solution ranking. The PM selects an option before requirements, a safe interactive prototype, experiment and engineering tickets. The preview renders only plain text and allowlisted state transitions. Export JSON contains original outputs, evidence and any edited drafts. Edits do not change downstream outputs. No application database. Requests are processed by Cloudflare. Limits are nine per minute per IP per Cloudflare location, 24 KB per request, five comments, 1100 output tokens and a 25 second response deadline. Two retries per workflow, automatic for invalid structured output and manual for other failures. CORS is not authentication. Free quota exhaustion disables suggestions.
 
 Review evidence and edit the plan before exporting. ID checks cannot guarantee relevance or prevent all prompt injection. Tests use simulated AI outputs, not evidence of live model performance. No experiment is launched.
 
