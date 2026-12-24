@@ -10,7 +10,7 @@ Use stage,users with 2–20 ordered rows, unique stage names and non-increasing 
 
 docs/metrics.mjs calculates completion (last / first), step conversion (next / previous) and drop-off (lost / previous). Zero denominators show N/A. Ties appear together. The optional AI workflow investigates the first highest-rate loss.
 
-The GitHub Pages dashboard runs without an API. The Cloudflare deployment uses the same static files with a Worker at /api/analyse. Deploy wrangler.jsonc only to Workers Free after authentication. The Pages endpoint stays disabled until the verified Worker URL is configured. No browser model, client API key or paid fallback.
+GitHub Pages sends explicit AI requests to the Worker. The Cloudflare deployment uses the same static files with a Worker at /api/analyse. Deploy wrangler.jsonc only to Workers Free after authentication. Run node smoke.mjs https://funnel-copilot-ai.unnel--opilot.workers.dev to test all three stages with synthetic input. No browser model, client API key or paid fallback.
 
 On explicit analysis the Worker receives synthetic stage counts and labels, then optional synthetic feedback. It recalculates the funnel and asks @cf/meta/llama-3.1-8b-instruct-fp8-fast for an investigation, hypotheses, then a plan after user selection. No application database. Requests are processed by Cloudflare. Limits are nine per minute per IP per Cloudflare location, 8 KB per request, five comments, 480 output tokens and a 25 second response deadline. No automatic retries. CORS is not authentication. Free quota exhaustion disables suggestions.
 

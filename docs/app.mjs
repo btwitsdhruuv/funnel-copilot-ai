@@ -42,8 +42,8 @@ el('sample').click()
 async function setupAI(id,m,rows){
  const panel=el('ai'),status=el('status')
  panel.replaceChildren();panel.hidden=true
- const endpoint=location.hostname.endsWith('.workers.dev')?'/api/analyse':''
- status.textContent='AI unavailable · Server connection pending. You can still analyse CSVs in this browser.'
+ const endpoint=location.hostname.endsWith('.workers.dev')?'/api/analyse':location.origin==='https://btwitsdhruuv.github.io'?'https://funnel-copilot-ai.unnel--opilot.workers.dev/api/analyse':''
+ status.textContent='AI unavailable · Local mode. You can still analyse CSVs in this browser.'
  if(!m.relative.length){status.textContent='No observed loss to investigate.';return}
  if(!endpoint)return
  panel.hidden=false
