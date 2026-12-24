@@ -149,8 +149,9 @@ textarea{display:block;margin:6px 0}
 .arms>div:last-child{background:#15281b;border-color:#386442}
 .split .rules{margin-top:14px;padding-top:12px;border-top:1px solid #383e39;text-align:left;display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media(max-width:620px){.split{padding:12px}.split .rules,.split .arms{grid-template-columns:1fr;gap:8px}}
+@media(min-width:701px){header .growth{display:inline-flex;align-items:center;gap:8px;color:#e0e6e1;font:600 15px/1.4 system-ui;letter-spacing:.015em}.growth svg{color:var(--green)}}
 </style>
-<header><div><b><b class="logo">▽</b>Funnel Copilot AI</b><small>Growth analytics</small></div></header>
+<header><div><b><b class="logo">▽</b>Funnel Copilot AI</b><small class="growth"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 18 7-7 4 4 9-10m-7 0h7v7"/></svg>Growth analytics</small></div></header>
 <main><div class="row"><div><h1>Funnel overview</h1><p id="source"></p></div><div><button id="sample">Load sample</button> <button class="primary" id="upload">Upload CSV</button><input type="file" hidden id="file" accept=".csv"></div></div>
 <p id="error" role="alert"></p><div class="overview"><section class="guide" aria-labelledby="how"><div class="row"><h2 id="how">How it works</h2><div class="tools">
 <button id="motion"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14 M16 5v14"/></svg><span>Pause</span></button>
