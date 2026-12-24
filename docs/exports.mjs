@@ -16,9 +16,9 @@ export function tickets(doc){
   })
   if(keys.some(k=>!values[k]))throw Error('Each ticket needs a task and acceptance criteria.')
  }
- return types.map(t=>{
+ return types.map((t,i)=>{
   const task=values[t+'Task']
-  const summary=label(t)+' • '+task.replace(/\s+/g,' ')
+  const summary='Ticket 0'+(i+1)+' · '+label(t)+' • '+task.replace(/\s+/g,' ')
   return [summary.length>220?summary.slice(0,217)+'...':summary,task+'\n\nApproved change: '+doc.approved.solution,values[t+'Acceptance']+(t==='tracking'?'\n'+doc.experimentRules.tracking:''),'Medium']
  })
 }
@@ -120,9 +120,20 @@ export async function featurePDF(doc){
   await field('Decision boundary','This is a proposed test. Funnel counts cannot establish causality. No experiment has been launched.')
  }
  if(doc.stages[6]){
-  sheet('Engineering tickets')
-  await block(6)
-  await field('Required tracking acceptance',doc.experimentRules.tracking)
+  const rows=tickets(doc)
+  sheet('Engineering tickets · '+rows.length+' generated')
+  for(const [summary,description,criteria,priority] of rows){
+   const ticket=summary.split(' • ')[0]
+   room(205)
+   title=ticket+' (continued)'
+   page.drawRectangle({x:42,y:842-y-14,width:511,height:27,color:pale})
+   draw(ticket,50,y+5,13,bold,green)
+   draw('Priority: '+priority+' (default, review)',374,y+4,10,bold,muted)
+   y+=32
+   await field('Description',description)
+   await field('Acceptance criteria',criteria)
+   y+=16
+  }
  }
  pdf.getPages().forEach((p,i)=>{
   page=p

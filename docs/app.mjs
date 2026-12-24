@@ -1,4 +1,4 @@
-import {featurePDF,ticketCSV} from './exports.mjs'
+import {featurePDF,ticketCSV,tickets} from './exports.mjs?v=tickets1'
 import {parse,analyze} from './metrics.mjs'
 const el=id=>document.getElementById(id)
 const pct=x=>x==null?'N/A':(100*x).toLocaleString('en-US',{maximumFractionDigits:2})+'%'
@@ -164,7 +164,7 @@ function setupAI(id,m,rows,sample){
   const r=history[i]
   if(!r)return
   add(view,'small',i===0?'Input · Verified funnel counts':i===3?'Input · Approved option '+choice+' and cited feedback':'Input · '+names[i-1])
-  add(view,'h3',names[i])
+  const heading=add(view,'h3',names[i])
   function line(title,text,target=view){add(target,'b',title);add(target,'p',text)}
   function cite(key,target){
    const e=evidence.find(e=>e.id===key)
@@ -187,9 +187,26 @@ function setupAI(id,m,rows,sample){
    preview(view,r)
   }else{
    if(i===3)line('Approved change',chosen(history[2],choice).solution)
-   if(i===6)line('Required tracking acceptance',design.tracking)
+   let renderTickets
+   if(i===6){
+    const grid=add(view,'div','','tickets')
+    renderTickets=()=>{
+     grid.replaceChildren()
+     let rows
+     try{rows=tickets(snapshot())}catch(e){add(grid,'p',e.message);return}
+     heading.textContent=names[i]+' · '+rows.length+' generated'
+     for(const [summary,description,criteria,priority] of rows){
+      const card=add(grid,'article','','ticket')
+      add(card,'h4',summary.split(' • ')[0])
+      add(card,'small','Priority · '+priority+' (default, review)')
+      line('Description',description,card)
+      line('Acceptance criteria',criteria,card)
+     }
+    }
+    renderTickets()
+   }
    if(i===5)for(const [k,v] of Object.entries(design))line(labelFor(k),v)
-   for(const [k,v] of Object.entries(r)){
+   if(i!==6)for(const [k,v] of Object.entries(r)){
     if(k==='source')cite(v,view)
     else line(labelFor(k),v)
    }
@@ -197,7 +214,7 @@ function setupAI(id,m,rows,sample){
     const details=add(view,'details','');add(details,'summary','Edit draft for export')
     const edit=add(details,'textarea','');edit.rows=10;edit.setAttribute('aria-label','Edit '+names[i])
     edit.value=edits[i]??Object.entries({...i===5?design:{},...r}).map(([k,v])=>labelFor(k)+': '+v).join('\n\n')
-    edit.oninput=()=>edits[i]=edit.value
+    edit.oninput=()=>{edits[i]=edit.value;renderTickets?.()}
     add(details,'small','Edits are exported alongside the original. They do not rerun other stages.')
    }
   }

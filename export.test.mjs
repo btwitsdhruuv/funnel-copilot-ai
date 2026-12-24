@@ -44,3 +44,6 @@ test('PDF opens and covers completed results only',async()=>{
   for(const [ext,data] of Object.entries({pdf:bytes,csv:ticketCSV(doc),json:JSON.stringify(doc)}))writeFileSync(process.env.EXPORT_FIXTURE+'.'+ext,data)
  }
 })
+test('ticket summaries carry stable numbers and distinct names',()=>{
+ assert.deepEqual(tickets(doc).map(row=>row[0].split(' • ')[0]),['Ticket 01 · Interface','Ticket 02 · Service','Ticket 03 · Tracking'])
+})
