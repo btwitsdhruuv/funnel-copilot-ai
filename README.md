@@ -36,6 +36,6 @@ Run Wrangler dev with eval.jsonc on 127.0.0.1 port 8798 and use node compare.mjs
 
 ### Export and recovery
 
-Download a full or partial PDF from completed stages. The browser loads the bundled MIT-licensed pdf-lib only for PDF creation. After engineering tickets are ready, download the CSV and review its default Medium priorities and field mapping before importing. Nothing is posted to Jira. Keep the original six field labels when editing tickets for CSV.
+Download a full or partial PDF from completed stages. The browser loads the bundled MIT-licensed pdf-lib only for PDF creation. After engineering tickets are ready, choose Jira CSV or Linear CSV. Both include acceptance criteria in Description. Review default Medium priorities and destination fields. Linear requires its admin CLI importer. Neither external import has been tested. Nothing is posted. Keep the original six field labels when editing tickets for CSV.
 
 Save recovery JSON to resume later. Load the same funnel, open **Resume an exported brief**, paste the JSON and restore. Files may include feedback and edits. Use synthetic data only. Export and restore do not call the model.

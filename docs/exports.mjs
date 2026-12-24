@@ -27,7 +27,15 @@ export function csvCell(s){
  if(/^[\s\p{Cf}\p{Cc}]*[=+@\-＝＋＠－]|^[\t\r\n]/u.test(value))value="'"+value
  return '"'+value.replaceAll('"','""')+'"'
 }
-export function ticketCSV(doc){
+export function ticketCSV(doc,platform='general'){
+ if(platform==='jira'||platform==='linear'){
+  const linear=platform==='linear'
+  const header=linear?['Title','Description','Priority','Status','Assignee','Created','Completed','Labels','Estimate']:['Summary','Description','Priority']
+  const rows=tickets(doc).map(([title,description,criteria,priority])=>[
+   title,description+'\n\nAcceptance criteria:\n'+criteria,priority,...(linear?Array(6).fill(''):[])
+  ])
+  return [header,...rows].map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n'
+ }
  return '\ufeff'+[['Summary','Description','Acceptance Criteria','Priority'],...tickets(doc)].map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n'
 }
 export async function featurePDF(doc){

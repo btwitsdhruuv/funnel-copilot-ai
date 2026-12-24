@@ -1,4 +1,4 @@
-import {featurePDF,ticketCSV,tickets} from './exports.mjs?v=tickets1'
+import {featurePDF,ticketCSV,tickets} from './exports.mjs?v=imports1'
 import {parse,analyze} from './metrics.mjs'
 const el=id=>document.getElementById(id)
 const pct=x=>x==null?'N/A':(100*x).toLocaleString('en-US',{maximumFractionDigits:2})+'%'
@@ -12,7 +12,7 @@ function render(csv,label){
  setupAI(++revision,m,rows,label.startsWith("Sample ·"))
  el('error').textContent='';el('source').textContent=label
  const cards=el('cards'),chart=el('chart')
- cards.replaceChildren();chart.replaceChildren()
+ cards.replaceChildren();chart.replaceChildren();chart.scrollTop=0
  function card(title,value,detail){
   const a=add(cards,'article','');add(a,'small',title);add(a,'strong',value);add(a,'p',detail)
  }
@@ -26,7 +26,7 @@ function render(csv,label){
   add(row,'small',s?pct(s.conversion)+' converted  ·  '+pct(s.drop)+' dropped  ·  '+num(s.lost)+' lost':'Starting group')
   add(add(chart,'div','','track'),'div','','bar').style.width=(rows[0].n?n/rows[0].n*100:0)+'%'
  })
- el('note').textContent='Counts show where users left. They cannot explain why.'+(rows.some(r=>!r.n)?' N/A means the starting count for that calculation was zero.':'')
+ el('note').textContent=(rows.length>5?rows.length+' stages · Scroll within the chart to see all stages. ':'')+'Counts show where users left. They cannot explain why.'+(rows.some(r=>!r.n)?' N/A means the starting count for that calculation was zero.':'')
 }
 const demo=await (await fetch('sample.csv')).text()
 el('sample').onclick=()=>render(demo,'Sample · Checkout journey')
@@ -131,18 +131,28 @@ function setupAI(id,m,rows,sample){
   }catch{notice.textContent='Could not build the PDF. Save recovery JSON before trying again.'}
   finally{pdf.disabled=false}
  },true)
- const csv=button(footer,'Engineering tickets · CSV',()=>{
-  try{
-   save(ticketCSV(snapshot()),'text/csv;charset=utf-8','engineering-tickets.csv')
-   notice.textContent='Review Medium priorities and map CSV fields before importing into Jira.'
-  }catch(err){notice.textContent=err.message}
+ const imports=add(panel,'details','','import-help')
+ add(imports,'summary','How to import tickets')
+ add(imports,'p','Review default Medium priorities. Acceptance criteria are in Description. These files follow the documented formats. External imports have not been verified.')
+ const csv=['Jira','Linear'].map(name=>{
+  const jira=name==='Jira',platform=name.toLowerCase()
+  const tip=add(imports,'p',jira?'Jira · Map Summary, Description and Priority in the CSV importer. Check your project’s required fields. ':'Linear · A workspace admin runs the CLI importer, selects Linear CSV and chooses the destination team. ')
+  const link=add(tip,'a',name+' guide')
+  link.href=jira?'https://support.atlassian.com/jira-software-cloud/docs/create-issues-using-the-csv-importer/':'https://linear.app/docs/cli-importer'
+  link.target='_blank';link.rel='noopener noreferrer'
+  return button(footer,name+' CSV',()=>{
+   try{
+    save(ticketCSV(snapshot(),platform),'text/csv;charset=utf-8',platform+'-tickets.csv')
+    notice.textContent=name+' CSV prepared. Review Medium priorities before importing. No tickets were posted.'
+   }catch(err){notice.textContent=err.message}
+  })
  })
  const download=button(footer,'Save recovery JSON',()=>{
   save(JSON.stringify(snapshot(),null,2),'application/json','feature-brief.json')
   notice.textContent='Use Resume an exported brief to restore this JSON with the same funnel.'
  })
  names.forEach((name,i)=>tabs.push(button(nav,'',()=>show(i))))
- panel.append(nav,footer,notice,view)
+ panel.append(nav,footer,notice,imports,view)
  function update(){
   tabs.forEach((tab,i)=>{
    const next=i===history.length
@@ -156,7 +166,7 @@ function setupAI(id,m,rows,sample){
   retry.textContent='Retry this stage · '+(names[history.length]||'')
   reset.hidden=!history.length&&!failed&&!running
   pdf.hidden=download.hidden=!history.length
-  csv.hidden=history.length!==7
+  for(const control of [...csv,imports])control.hidden=history.length!==7
   pdf.textContent=history.length===7?'Download feature brief · PDF':'Download partial brief · PDF'
  }
  function show(i){

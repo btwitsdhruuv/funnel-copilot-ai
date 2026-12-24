@@ -47,3 +47,14 @@ test('PDF opens and covers completed results only',async()=>{
 test('ticket summaries carry stable numbers and distinct names',()=>{
  assert.deepEqual(tickets(doc).map(row=>row[0].split(' • ')[0]),['Ticket 01 · Interface','Ticket 02 · Service','Ticket 03 · Tracking'])
 })
+test('platform CSV headers, numbered rows, embedded criteria and blank Linear metadata',()=>{
+ for(const platform of ['jira','linear']){
+  const linear=platform==='linear'
+  const header=linear?['Title','Description','Priority','Status','Assignee','Created','Completed','Labels','Estimate']:['Summary','Description','Priority']
+  const csv=ticketCSV(doc,platform)
+  assert.equal(csv.split('\r\n')[0],header.map(csvCell).join(','))
+  for(const [title,description,criteria] of tickets(doc)){
+   assert.ok(csv.includes([title,description+'\n\nAcceptance criteria:\n'+criteria,'Medium'].map(csvCell).join(',')+(linear?',""'.repeat(6):'')+'\r\n'))
+  }
+ }
+})
