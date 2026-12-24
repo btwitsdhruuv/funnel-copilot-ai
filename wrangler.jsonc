@@ -1,0 +1,10 @@
+{
+ "name":"funnel-copilot-ai",
+ "main":"worker.mjs",
+ "compatibility_date":"2026-01-01",
+ "workers_dev":true,
+ "assets":{"directory":"./docs"},
+ "ai":{"binding":"AI"},
+ "ratelimits":[{"name":"LIMIT","namespace_id":"74162","simple":{"limit":9,"period":60}}],
+ "observability":{"enabled":false}
+}

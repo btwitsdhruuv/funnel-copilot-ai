@@ -2,11 +2,28 @@
 <title>Funnel Copilot AI</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f5f6f8;color:#182439;font:15px/1.5 system-ui}main,header>div{width:min(1080px,92%);margin:auto}header,article,section{background:white;border:1px solid #e0e4eb}header>div,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header>div{height:70px;font-size:19px}b.logo{display:inline-block;background:#244cde;color:white;border-radius:9px;padding:3px 10px;margin-right:9px}small,p,summary{color:#59677c;font-size:14px}main{padding:30px 0}h1,h2,p{margin:0}h1{font-size:32px;letter-spacing:-1px}h2{font-size:19px}button,a,select{font:inherit;font-weight:600;cursor:pointer}button,select{padding:10px 15px;border-radius:9px;background:white;color:#24334a;border:1px solid #cfd6e2}button.primary{background:#244cde;color:white;border-color:#244cde}button:hover{filter:brightness(.94)}a{color:#244cde}summary{cursor:pointer}details{margin:14px 0}section,article{padding:22px;border-radius:15px;overflow-wrap:anywhere}section{margin:18px 0}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}strong{display:block;font-size:32px;letter-spacing:-1px;margin:5px 0}article:first-child{background:#172e56;color:white}article:first-child p,article:first-child small{color:#d7e3ff}.track{background:#edf1fa;border-radius:6px;overflow:hidden;margin:7px 0 18px}.bar{height:25px;background:#345ee7;border-radius:6px}.stage{margin-top:16px}#error{color:#aa3021}textarea{width:100%;padding:12px;font:inherit;border-radius:8px;border:1px solid #ccd4df;margin:10px 0}pre{white-space:pre-wrap;font:inherit}#source{color:#2852ce}button:disabled{opacity:.6} @media(max-width:700px){.grid{grid-template-columns:1fr;gap:8px}article,section{padding:15px}strong{font-size:26px;margin:0}h1{font-size:27px}header small{font-size:12px}.stage small{width:100%}}
+ 
+:root{color-scheme:dark}
+body{background:#0a101a;color:#f2f5fc;font-variant-numeric:tabular-nums}
+header{background:#0e1522;border-color:#242e40}
+article,section{background:#121c2b;border-color:#263348}
+article:first-child{background:#102b30;border-color:#235457}
+article:first-child strong,#source,a{color:#63e4d0}
+article:nth-child(2) strong{color:#bbafff}
+article:first-child p,article:first-child small,p,small,summary{color:#b5c3d7}
+button,textarea{color:#eef3ff;background:#19263a;border:1px solid #425370}
+button.primary,b.logo{background:#62e1cb;color:#08201f;border-color:#62e1cb}
+:focus-visible{outline:3px solid #c7b6ff;outline-offset:3px}
+.track{background:#253247;height:20px}.bar{height:100%;background:linear-gradient(100deg,#7664e5,#ab9aff)}
+.track:last-child .bar{background:linear-gradient(100deg,#23aaa3,#68e1cc)}
+h2{margin-bottom:5px}.stage{margin-top:22px}#error{color:#ffacae}
+#ai button{margin:10px 0}#ai p{margin:8px 0}textarea{font-size:16px}
+@media(max-width:700px){main{padding:20px 0}.stage{gap:3px}.row small{font-size:13px}header>div{height:58px}header small{display:none}article{padding:13px 16px}article strong{float:right;margin-top:-2px}article p{clear:both}h1{font-size:25px}button{min-height:44px}.track{height:16px}}
 </style>
 <header><div><b><b class="logo">▽</b>Funnel Copilot AI</b><small>Growth analytics</small></div></header>
 <main><div class="row"><div><h1>Funnel overview</h1><p id="source"></p></div><div><button id="sample">Load sample</button> <button class="primary" id="upload">Upload CSV</button><input type="file" hidden id="file" accept=".csv"></div></div>
 <details><summary>CSV format and counting rules</summary><p>Use stage,users followed by 2–20 ordered stages. Count the same group of people over the same time window. Counts can only stay flat or decrease. Use anonymised labels only. Maximum 16 KB. <a href="sample.csv" download>Download sample CSV</a></p></details>
 <p id="error" role="alert"></p><div class="grid" id="cards"></div>
 <section><h2>Stage breakdown</h2><p>Bar length shows the share of starting users. Conversion and loss compare each stage with the previous one.</p><div id="chart"></div><p id="note"></p></section>
-<section><h2>AI copilot</h2><p id="status" role="status">AI unavailable locally. Funnel calculations run in your browser.</p><div id="ai" hidden></div></section>
+<section><h2>AI copilot</h2><p id="status" role="status">AI unavailable. Funnel calculations run in your browser.</p><div id="ai" hidden></div></section>
 </main><script type="module" src="app.mjs"></script></html>

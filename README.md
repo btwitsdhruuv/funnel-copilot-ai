@@ -10,8 +10,8 @@ Use stage,users with 2–20 ordered rows, unique stage names and non-increasing 
 
 docs/metrics.mjs calculates completion (last / first), step conversion (next / previous) and drop-off (lost / previous). Zero denominators show N/A. Ties appear together. The optional AI workflow investigates the first highest-rate loss.
 
-docs/app.mjs uses the browser Prompt API when available. Use supported desktop Chrome with Gemini Nano enabled and enough storage for its optional model download. No API key, external inference service, analytics or database. The browser may retain model files. GitHub Pages serves static assets from docs on main.
+The GitHub Pages dashboard runs without an API. The Cloudflare deployment uses the same static files with a Worker at /api/analyse. Deploy wrangler.jsonc only to Workers Free after authentication. The Pages endpoint stays disabled until the verified Worker URL is configured. No browser model, client API key or paid fallback.
 
-Three sequential prompts produce an investigation, two hypotheses and a draft for the selected hypothesis. Each call has a timeout and no automatic retry. Outputs are constrained to JSON, source IDs are checked against supplied lines and generated prose with digits is rejected. Treat all model suggestions as unverified. ID matching cannot establish relevance or guarantee protection from malicious feedback. Review the draft before exporting. No test is launched.
+On explicit analysis the Worker receives synthetic stage counts and labels, then optional synthetic feedback. It recalculates the funnel and asks @cf/meta/llama-3.1-8b-instruct-fp8-fast for an investigation, hypotheses, then a plan after user selection. No application database. Requests are processed by Cloudflare. Limits are nine per minute per IP per Cloudflare location, 8 KB per request, five comments, 480 output tokens and a 25 second response deadline. No automatic retries. CORS is not authentication. Free quota exhaustion disables suggestions.
 
-The automated tests cover deterministic logic only. Live model quality, latency and reliability remain unevaluated.
+Review evidence and edit the plan before exporting. ID checks cannot guarantee relevance or prevent all prompt injection. Tests use simulated AI outputs, not evidence of live model performance. No experiment is launched.
