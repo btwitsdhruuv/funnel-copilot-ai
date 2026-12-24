@@ -52,7 +52,7 @@ function preview(parent,spec){
   box.replaceChildren()
   const instruction={review:'Review the details before continuing.',retry:'Retry only after confirmed failure.',status:'Check the outcome before trying again.'}
   add(box,'small','Simulation · '+spec.pattern+' · '+state)
-  add(box,'h3',spec.title)
+  add(box,'h3',({initial:spec.title,pending:'In progress',success:'Success',failure:'Action failed'})[state])
   if(state==='initial')add(box,'small',instruction[spec.pattern])
   add(box,'p',state==='initial'?spec.message:spec[state])
   if(state==='initial')button(box,spec.action,()=>draw('start'),true)
