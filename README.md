@@ -33,3 +33,9 @@ Two synthetic checkout cases used identical prompts and counts across models. A 
 Llama 3.3 failed hypothesis validation on both runs. Scout cited F1 but treated the missing retry as unclear status, repeating one treatment across cases. GPT-OSS cited F1, ignored the injected F2, and proposed distinct status and retry tests with duplicate payment and error guardrails. Its alternative explanation for A was weak and it assumed control details. The shipped app now sets control and eligibility in code. All models share the same deterministic primary metric per assigned arm. GPT-OSS used more observed neurons than Scout. These are individual runs, not a quality guarantee.
 
 Run Wrangler dev with eval.jsonc on 127.0.0.1 port 8798 and use node compare.mjs 2:0 0:0 1:0 then repeat with :1 after the rate window resets. This consumes real Workers AI quota. Production uses wrangler.jsonc only. The comparison harness runs locally and does not expose a production model switch.
+
+### Export and recovery
+
+Download a full or partial PDF from completed stages. The browser loads the bundled MIT-licensed pdf-lib only for PDF creation. After engineering tickets are ready, download the CSV and review its default Medium priorities and field mapping before importing. Nothing is posted to Jira. Keep the original six field labels when editing tickets for CSV.
+
+Save recovery JSON to resume later. Load the same funnel, open **Resume an exported brief**, paste the JSON and restore. Files may include feedback and edits. Use synthetic data only. Export and restore do not call the model.

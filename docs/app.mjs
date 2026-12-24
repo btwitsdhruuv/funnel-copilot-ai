@@ -1,3 +1,4 @@
+import {featurePDF,ticketCSV} from './exports.mjs'
 import {parse,analyze} from './metrics.mjs'
 const el=id=>document.getElementById(id)
 const pct=x=>x==null?'N/A':(100*x).toLocaleString('en-US',{maximumFractionDigits:2})+'%'
@@ -75,7 +76,7 @@ function setupAI(id,m,rows,sample){
  const design=experiment(rows[index].name,rows[index+1].name)
  status.textContent='Seven sequential stages · One model · OpenAI GPT-OSS 120B on Cloudflare Workers AI'
  add(panel,'div','Highest drop-off · '+focus.path+' · '+pct(focus.drop)+' dropped · '+num(focus.lost)+' lost','focus')
- add(panel,'p','Optional feedback · Up to five lines. Starting sends synthetic counts, labels and comments to Cloudflare. No experiments run or tickets are filed.')
+ add(panel,'p','Optional feedback · Up to five synthetic comments. Cloudflare processes inputs when you start. No tickets or tests are launched.')
  const input=add(panel,'textarea','')
  input.setAttribute('aria-label','Anonymised feedback');input.rows=3;input.maxLength=600
  if(sample)add(panel,'small','Synthetic example · F1 and F2 follow the line order.')
@@ -108,14 +109,40 @@ function setupAI(id,m,rows,sample){
  })
  const nav=add(panel,'div','','rail')
  const view=add(panel,'div','','artifact')
- const footer=add(panel,'div','','controls')
+ const footer=add(panel,'div','','controls exports')
  const history=[],edits={},tabs=[]
  let choice,evidence=[],running=false,failed=false,active=0,retries=0
- const download=button(footer,'Export work so far',()=>{
-  const doc=brief(rows,m,evidence,history,choice,edits,design)
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(doc,null,2)],{type:'application/json'}));a.download='feature-brief.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+ const snapshot=()=>brief(rows,m,evidence,history,choice,edits,design)
+ const notice=add(panel,'small','','export-note')
+ notice.setAttribute('role','status')
+ function save(data,type,file){
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([data],{type}))
+  a.download=file
+  document.body.append(a);a.click();a.remove()
+  setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+ }
+ const pdf=button(footer,'Download brief · PDF',async()=>{
+  pdf.disabled=true
+  notice.textContent='Preparing PDF…'
+  try{
+   save(await featurePDF(snapshot()),'application/pdf','feature-brief.pdf')
+   notice.textContent='PDF prepared from completed stages.'
+  }catch{notice.textContent='Could not build the PDF. Save recovery JSON before trying again.'}
+  finally{pdf.disabled=false}
+ },true)
+ const csv=button(footer,'Engineering tickets · CSV',()=>{
+  try{
+   save(ticketCSV(snapshot()),'text/csv;charset=utf-8','engineering-tickets.csv')
+   notice.textContent='Review Medium priorities and map CSV fields before importing into Jira.'
+  }catch(err){notice.textContent=err.message}
+ })
+ const download=button(footer,'Save recovery JSON',()=>{
+  save(JSON.stringify(snapshot(),null,2),'application/json','feature-brief.json')
+  notice.textContent='Use Resume an exported brief to restore this JSON with the same funnel.'
  })
  names.forEach((name,i)=>tabs.push(button(nav,'',()=>show(i))))
+ panel.append(nav,footer,notice,view)
  function update(){
   tabs.forEach((tab,i)=>{
    const next=i===history.length
@@ -128,8 +155,9 @@ function setupAI(id,m,rows,sample){
   retry.disabled=running||!failed
   retry.textContent='Retry this stage · '+(names[history.length]||'')
   reset.hidden=!history.length&&!failed&&!running
-  download.hidden=!history.length
-  download.textContent=history.length===7?'Export feature brief · JSON':'Export work so far'
+  pdf.hidden=download.hidden=!history.length
+  csv.hidden=history.length!==7
+  pdf.textContent=history.length===7?'Download feature brief · PDF':'Download partial brief · PDF'
  }
  function show(i){
   active=i;update();view.replaceChildren()
