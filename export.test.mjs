@@ -58,3 +58,11 @@ test('platform CSV headers, numbered rows, embedded criteria and blank Linear me
   }
  }
 })
+test('twenty long stage names paginate in a partial brief',async()=>{
+ const rows=Array.from({length:20},(_,i)=>({name:'Checkout '+(i+1)+' '+ 'W'.repeat(47),n:1000-i*i}))
+ const data={...doc,rows,metrics:analyze(rows),stages:[{output:{signal:'Review the final transition.'}}],approved:null}
+ const bytes=await featurePDF(data)
+ const {PDFDocument}=await import('./docs/vendor/pdf.mjs')
+ assert.ok((await PDFDocument.load(bytes)).getPageCount()>1)
+ if(process.env.EXPORT_FIXTURE)writeFileSync(process.env.EXPORT_FIXTURE+'20.pdf',bytes)
+})

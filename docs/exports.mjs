@@ -50,13 +50,17 @@ export async function featurePDF(doc){
  function sheet(name){
   title=name;page=pdf.addPage([595,842])
   page.drawRectangle({x:0,y:835,width:595,height:7,color:green})
-  draw('FUNNEL COPILOT AI     /     FEATURE BRIEF',42,40,9,bold,green)
-  draw('DRAFT FOR REVIEW',458,40,9,bold,muted)
+  for(const [i,w] of [16,10,4].entries())page.drawRectangle({x:50-w/2,y:810-i*5,width:w,height:3,color:green})
+  draw('FUNNEL COPILOT AI    /    FEATURE BRIEF',65,40,10,bold,green)
+  page.drawRectangle({x:445,y:796,width:108,height:20,color:pale})
+  draw('DRAFT FOR REVIEW',455,40,9,bold,green)
   draw(name,42,82,25,bold);y=111
  }
  function room(space){if(y+space>780)sheet(title)}
  function heading(text){
-  room(76);draw(text,42,y+7,14,bold,green);y+=24
+  room(81)
+  page.drawRectangle({x:42,y:832-y,width:3,height:15,color:green})
+  draw(text,52,y+7,14,bold,ink);y+=28
  }
  async function field(name,value){
   if(!value)return
@@ -77,7 +81,7 @@ export async function featurePDF(doc){
   }
   if(line)lines.push(line)
   room(21+Math.min(lines.length,5)*15)
-  draw(name,42,y,10,bold,muted);y+=15
+  if(name){draw(name,42,y,10,bold,green);y+=15}
   for(const l of lines){
    room(16)
    if(ctx){
@@ -98,16 +102,32 @@ export async function featurePDF(doc){
  }
  const m=doc.metrics,f=m.relative[0]
  sheet('Funnel diagnosis')
- page.drawRectangle({x:42,y:678,width:511,height:61,color:pale})
- ;[['Overall completion',percent(m.overall)],['Highest drop-off',percent(f?.drop??0)],['Users lost at this step',String(f?.lost??0)]].forEach(([k,v],i)=>{
-  draw(k,55+i*169,124,10,bold,muted);draw(v,55+i*169,149,18,bold,green)
+ const base=doc.rows[0].n
+ const stats=[['Overall completion',percent(m.overall)],['Highest drop-off',percent(base?f?.drop??0:null)],['Lost at that step',String(f?.lost??0)]]
+ stats.forEach(([k,v],i)=>{
+  const x=42+i*173
+  page.drawRectangle({x,y:681,width:165,height:61,color:i?pale:green})
+  draw(k,x+12,120,10,bold,i?green:rgb(1,1,1))
+  draw(v,x+12,148,Math.min(21,140/bold.widthOfTextAtSize(v,1)),bold,i?ink:rgb(1,1,1))
  })
- y=189
+ y=185
  await field('Focus transition',f?.path)
- await field('Journey',doc.rows.map(r=>r.name+' ('+r.n.toLocaleString('en-US')+')').join('  /  '))
+ heading('Funnel  /  Share of starting users')
+ for(const [i,r] of doc.rows.entries()){
+  const share=base?r.n/base:null
+  if(y+55>780){sheet('Funnel diagnosis');heading('Funnel  /  Continued')}
+  await field('',(i+1)+'.  '+r.name+'   /   '+r.n.toLocaleString('en-US')+' users   /   '+percent(share))
+  page.drawRectangle({x:42,y:842-y+5,width:511,height:5,color:pale})
+  if(share)page.drawRectangle({x:42,y:842-y+5,width:511*share,height:5,color:green})
+  y+=10
+ }
+ y+=8
+ if(y>660)sheet('Funnel diagnosis')
+ heading('What to investigate')
  await block(0)
  if(doc.stages[1]){
-  heading('Customer evidence')
+  if(y>545)sheet('Customer evidence')
+  else heading('Customer evidence')
   for(const e of doc.evidence)await field(e.id,e.text)
   await block(1)
  }
@@ -124,7 +144,19 @@ export async function featurePDF(doc){
  }
  if(doc.stages[5]){
   sheet('Experiment design')
-  await block(5,doc.experimentRules)
+  if(doc.stages[5].reviewedText?.trim())await block(5,doc.experimentRules)
+  else{
+   const plan={...doc.experimentRules,...doc.stages[5].output}
+   for(const [section,keys] of [
+    ['Audience and assignment',['eligibility','assignment']],
+    ['A / B comparison',['control','treatment']],
+    ['Measurement',['primaryMetric','guardrails','tracking']],
+    ['Launch decision',['beforeLaunch','launch','stop']]
+   ]){
+    heading(section)
+    for(const key of keys)await field(label(key),plan[key])
+   }
+  }
   await field('Decision boundary','This is a proposed test. Funnel counts cannot establish causality. No experiment has been launched.')
  }
  if(doc.stages[6]){

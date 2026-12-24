@@ -1,4 +1,4 @@
-import {featurePDF,ticketCSV,tickets} from './exports.mjs?v=imports1'
+import {featurePDF,ticketCSV,tickets} from './exports.mjs?v=brief2'
 import {parse,analyze} from './metrics.mjs'
 const el=id=>document.getElementById(id)
 const pct=x=>x==null?'N/A':(100*x).toLocaleString('en-US',{maximumFractionDigits:2})+'%'
