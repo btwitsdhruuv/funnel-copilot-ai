@@ -205,10 +205,28 @@ function setupAI(id,m,rows,sample){
     }
     renderTickets()
    }
-   if(i===5)for(const [k,v] of Object.entries(design))line(labelFor(k),v)
+   let plan=view
+   if(i===5){
+    const map=add(view,'div','','split')
+    line('Eligible cohort',design.eligibility,map)
+    add(map,'b','↓ Random assignment')
+    add(map,'p',design.assignment)
+    const arms=add(map,'div','','arms')
+    line('A · Control',design.control,add(arms,'div',''))
+    line('B · Treatment',r.treatment,add(arms,'div',''))
+    line('↓ Shared primary metric',design.primaryMetric,map)
+    const rules=add(map,'div','','rules')
+    line('Guardrails',r.guardrails,add(rules,'div',''))
+    const decision=add(rules,'div','')
+    line('Launch and stop rules',r.launch,decision)
+    add(decision,'p',r.stop)
+    plan=add(view,'details','')
+    add(plan,'summary','Full experiment plan')
+    for(const [k,v] of Object.entries(design))line(labelFor(k),v,plan)
+   }
    if(i!==6)for(const [k,v] of Object.entries(r)){
     if(k==='source')cite(v,view)
-    else line(labelFor(k),v)
+    else line(labelFor(k),v,plan)
    }
    if(i>=3){
     const details=add(view,'details','');add(details,'summary','Edit draft for export')
