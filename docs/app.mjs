@@ -39,7 +39,7 @@ el('file').onchange=async e=>{
 el('sample').click()
 
 
-import {names,check,chosen,experiment,previewState,brief} from './flow.mjs'
+import {names,check,chosen,experiment,previewState,brief} from './flow.mjs?v=recovery'
 const labelFor=k=>k.replace(/([A-Z])/g,' $1').replace(/^./,s=>s.toUpperCase())
 function button(parent,text,fn,primary=false){
  const b=add(parent,'button',text,primary?'primary':'');b.onclick=fn;return b
@@ -84,6 +84,28 @@ function setupAI(id,m,rows,sample){
  const start=button(controls,'Analyse funnel',begin,true)
  const reset=button(controls,'Start over',()=>setupAI(++revision,m,rows,sample))
  const progress=add(panel,'p','','progress');progress.setAttribute('role','status')
+ const retry=button(panel,'Retry this stage',()=>{if(failed&&!running)run(true)},true)
+ retry.hidden=true
+ const resume=add(panel,'details','')
+ add(resume,'summary','Resume an exported brief')
+ const paste=add(resume,'textarea','');paste.setAttribute('aria-label','Exported brief JSON')
+ paste.placeholder='Paste a partial JSON export for this funnel'
+ button(resume,'Restore completed stages',()=>{
+  try{
+   const doc=JSON.parse(paste.value)
+   if(JSON.stringify(doc.rows)!==JSON.stringify(rows)||!Array.isArray(doc.evidence)||doc.evidence.length>5||doc.evidence.some((e,j)=>e.id!=='F'+(j+1)||typeof e.text!=='string'||!e.text.trim())||doc.evidence.map(e=>e.text).join('').length>600||!Array.isArray(doc.stages)||!doc.stages.length||doc.stages.length>7)throw Error()
+   const prior=doc.stages.map(({output},i)=>check(i,output,doc.evidence))
+   const selection=prior.length>=3&&doc.approved?['A','B'].find(k=>['hypothesis','solution','source'].every(field=>chosen(prior[2],k)[field]===doc.approved[field])):undefined
+   if((prior.length>3||doc.approved)&&!selection)throw Error()
+   history.push(...prior);choice=selection;evidence=doc.evidence
+   doc.stages.forEach((s,i)=>{if(typeof s.reviewedText==='string')edits[i]=s.reviewedText})
+   input.value=evidence.map(e=>e.text).join('\n');input.disabled=true
+   start.hidden=true;resume.hidden=true;paste.value=''
+   failed=history.length<7&&(history.length!==3||!!choice)
+   progress.textContent=history.length+' stages restored. '+(failed?'Continue at '+names[history.length]+'.':choice?'Review your brief.':'Select a hypothesis.')
+   show(history.length-1)
+  }catch{progress.textContent='Use a valid JSON brief exported for this exact funnel.'}
+ })
  const nav=add(panel,'div','','rail')
  const view=add(panel,'div','','artifact')
  const footer=add(panel,'div','','controls')
@@ -102,6 +124,9 @@ function setupAI(id,m,rows,sample){
    tab.disabled=i>=history.length
    tab.setAttribute('aria-pressed',String(active===i&&!tab.disabled))
   })
+  retry.hidden=!failed||running
+  retry.disabled=running||!failed
+  retry.textContent='Retry this stage · '+(names[history.length]||'')
   reset.hidden=!history.length&&!failed&&!running
   download.hidden=!history.length
   download.textContent=history.length===7?'Export feature brief · JSON':'Export work so far'
@@ -153,11 +178,11 @@ function setupAI(id,m,rows,sample){
   const comments=input.value.split('\n').map(s=>s.trim()).filter(Boolean)
   if(comments.length>5){progress.textContent='Use up to five feedback lines.';return}
   evidence=comments.map((text,i)=>({id:'F'+(i+1),text}))
-  input.disabled=true;start.hidden=true;run()
+  input.disabled=true;start.hidden=true;resume.hidden=true;run()
  }
- async function run(){
+ async function run(manual=false){
   if(running||id!==revision)return
-  running=true;failed=false;start.hidden=true
+  running=true;failed=false;start.hidden=true;update()
   try{
    while(history.length<7&&id===revision){
     const stage=history.length
@@ -166,8 +191,11 @@ function setupAI(id,m,rows,sample){
     update()
     const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({version:2,stage,rows,evidence,history,choice}),signal:AbortSignal.timeout(30000)})
     if(id!==revision)return
-    if(response.status===502&&retries<2){retries++;continue}
-    if(!response.ok)throw Error(String(response.status))
+    if(!manual&&response.status===502&&retries<2){retries++;continue}
+    if(!response.ok){
+     const reason=await response.json().catch(()=>({}))
+     throw Error(reason.error==='provider_limit'?'provider_limit':String(response.status))
+    }
     const body=await response.json()
     if(id!==revision)return
     if(body.model!=='@cf/openai/gpt-oss-120b'||body.stage!==stage)throw Error()
@@ -177,8 +205,9 @@ function setupAI(id,m,rows,sample){
    progress.textContent=history.length===3?'Choose a hypothesis below to draft the feature. Confidence is limited by the evidence.':'7 of 7 complete · Select any stage to review its output. No external changes made.'
   }catch(err){
    failed=true
-   progress.textContent='AI unavailable at '+names[history.length]+'. '+(err.message==='429'?'Wait a minute before retrying. ':'Response unavailable or invalid. ')+'Completed work is preserved.'
-   if(retries<2){start.hidden=false;start.textContent='Retry this stage';start.onclick=()=>{retries++;run()}}
+   const reason={'400':'The saved inputs could not be validated. Check the brief before retrying.','429':'Request limit reached. Wait a minute and retry.','502':'The AI draft failed validation. Retry for a new draft.','503':'The AI service is temporarily unavailable. Try again later.',provider_limit:'The AI provider has reached a usage limit. Retry after it resets.','504':'The AI request timed out. Retry this stage.'}
+   const message=reason[err.message]||(err.name==='TimeoutError'?reason['504']:err instanceof TypeError?'Connection failed. Check your connection and retry.':'The response could not be validated. Retry this stage.')
+   progress.textContent=names[history.length]+' paused. '+message+' Completed work is preserved.'
   }finally{running=false;update()}
  }
  update()
