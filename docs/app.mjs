@@ -48,7 +48,7 @@ async function setupAI(id,m,rows){
  if(!endpoint)return
  panel.hidden=false
  status.textContent='Review all suggestions before using them.'
- add(panel,'p','Cloudflare Workers AI · Llama 3.1 8B Instruct FP8 Fast. Analyse sends stage counts, labels and optional feedback to Cloudflare. Use synthetic data only.')
+ add(panel,'p','Cloudflare Workers AI · Llama 3.3 70B Instruct FP8 Fast. Analyse sends stage counts, labels and optional feedback to Cloudflare. Use synthetic data only.')
  const feedback=add(panel,'textarea','')
  feedback.placeholder='Optional anonymised feedback, one comment per line (up to five)'
  feedback.setAttribute('aria-label','Anonymised feedback');feedback.maxLength=600
@@ -59,7 +59,7 @@ async function setupAI(id,m,rows){
   const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stage,rows,...data}),signal:AbortSignal.timeout(30000)})
   if(!response.ok)throw Error()
   const body=await response.json()
-  if(body.model!=='@cf/meta/llama-3.1-8b-instruct-fp8-fast'||!body.result)throw Error()
+  if(body.model!=='@cf/meta/llama-3.3-70b-instruct-fp8-fast'||!body.result)throw Error()
   return body.result
  }
  function fail(){if(id===revision){status.textContent='AI unavailable or response failed validation. Metrics are unchanged. Try again.';start.disabled=false;feedback.disabled=false}}
@@ -71,7 +71,7 @@ async function setupAI(id,m,rows){
   try{
    const analysis=await ask(0)
    if(id!==revision)return
-   add(output,'h3','Analysis · '+focus.path);add(output,'p',analysis.investigate+' '+analysis.unknown)
+   add(output,'h3','Analysis · '+focus.path);add(output,'p',analysis.investigate+' · Unknown: '+analysis.unknown)
    const ideas=await ask(1,{analysis,evidence})
    if(id!==revision)return
    const options=[[ideas.first,ideas.checkA,ideas.sourceA],[ideas.second,ideas.checkB,ideas.sourceB]]
@@ -81,13 +81,13 @@ async function setupAI(id,m,rows){
    for(const [i,[idea,check,source]] of options.entries()){
     const box=document.createElement('div');output.insertBefore(box,plan)
     add(box,'h3',i?'Alternative hypothesis':'Suggested hypothesis')
-    add(box,'p',idea+' '+check)
+    add(box,'p',idea+' · Validation: '+check)
     add(box,'p',source==='none'?'No direct feedback evidence':source+' · '+evidence.find(e=>e.id===source).text)
     const choose=add(box,'button','Plan this test')
     choose.onclick=async()=>{
      output.querySelectorAll('button').forEach(b=>b.disabled=true)
      try{
-      const draft=await ask(2,{idea})
+      const draft=await ask(2,{idea,comment:evidence.find(e=>e.id===source)?.text})
       if(id!==revision)return
       status.textContent='3/3 · Review and edit the draft. No experiment has been launched.'
       const edit=add(plan,'textarea','');edit.rows=12;edit.setAttribute('aria-label','Experiment draft')

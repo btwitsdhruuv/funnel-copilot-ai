@@ -17,4 +17,4 @@ async function ask(stage,extra={}){
 const analysis=await ask(0)
 const ideas=await ask(1,{analysis,evidence:[{id:'F1',text:'I could not tell whether payment had succeeded.'}]})
 assert([ideas.sourceA,ideas.sourceB].every(id=>['none','F1'].includes(id)))
-await ask(2,{idea:ideas.first})
+await ask(2,{idea:ideas.first,comment:ideas.sourceA==='F1'?'I could not tell whether payment had succeeded.':undefined})
